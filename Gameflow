@@ -1,0 +1,2075 @@
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+
+import { cn } from "@/lib/utils";
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 font-display uppercase tracking-wider",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg hover:shadow-primary/30",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-lg hover:shadow-destructive/30",
+        outline:
+          "border-2 border-primary bg-transparent text-primary hover:bg-primary/10 hover:shadow-lg hover:shadow-primary/20",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-lg hover:shadow-secondary/30",
+        ghost: "hover:bg-muted hover:text-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+        gaming:
+          "bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105",
+        boost:
+          "bg-gradient-to-r from-[hsl(186,100%,50%)] to-[hsl(217,100%,60%)] text-[hsl(222,47%,6%)] hover:opacity-90 shadow-[0_0_30px_hsl(186,100%,50%,0.5)] hover:shadow-[0_0_50px_hsl(186,100%,50%,0.7)] transition-all duration-300 hover:scale-105",
+        success:
+          "bg-accent text-accent-foreground hover:bg-accent/90 shadow-lg hover:shadow-accent/30",
+        warning:
+          "bg-warning text-warning-foreground hover:bg-warning/90 shadow-lg hover:shadow-warning/30",
+        neon:
+          "border-2 border-primary bg-primary/10 text-primary hover:bg-primary/20 shadow-[0_0_20px_hsl(186,100%,50%,0.3)] hover:shadow-[0_0_30px_hsl(186,100%,50%,0.5)]",
+      },
+      size: {
+        default: "h-11 px-6 py-2",
+        sm: "h-9 rounded-md px-4 text-xs",
+        lg: "h-14 rounded-xl px-10 text-base",
+        xl: "h-16 rounded-xl px-12 text-lg",
+        icon: "h-10 w-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+);
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button";
+    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+  }
+);
+Button.displayName = "Button";
+
+export { Button, buttonVariants };
+
+import { motion } from "framer-motion";
+import { Home, Gauge, Wifi, Thermometer, Settings } from "lucide-react";
+
+interface BottomNavProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+const tabs = [
+  { id: "home", icon: Home, label: "Home" },
+  { id: "boost", icon: Gauge, label: "Boost" },
+  { id: "ping", icon: Wifi, label: "Ping" },
+  { id: "temp", icon: Thermometer, label: "Temp" },
+  { id: "settings", icon: Settings, label: "Settings" },
+];
+
+const BottomNav = ({ activeTab, onTabChange }: BottomNavProps) => {
+  return (
+    <motion.nav
+      initial={{ y: 100 }}
+      animate={{ y: 0 }}
+      className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border px-2 py-2 z-40"
+    >
+      <div className="max-w-lg mx-auto flex justify-around items-center">
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              className="relative flex flex-col items-center gap-1 p-2 min-w-[60px] transition-colors"
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute inset-0 bg-primary/20 rounded-xl"
+                  transition={{ type: "spring", bounce: 0.3, duration: 0.6 }}
+                />
+              )}
+              <tab.icon
+                className={`w-5 h-5 relative z-10 transition-colors ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+              />
+              <span
+                className={`text-[10px] font-medium relative z-10 transition-colors ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+              >
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </motion.nav>
+  );
+};
+
+export default BottomNav;
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Monitor, Eye, EyeOff, GripVertical } from "lucide-react";
+import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
+
+const FPSOverlay = () => {
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [stats, setStats] = useState({
+    fps: 60,
+    cpu: 45,
+    gpu: 52,
+    ping: 28,
+    temp: 42,
+  });
+
+  useEffect(() => {
+    if (!isEnabled) return;
+
+    const interval = setInterval(() => {
+      setStats({
+        fps: Math.floor(Math.random() * 10) + 55,
+        cpu: Math.floor(Math.random() * 20) + 40,
+        gpu: Math.floor(Math.random() * 20) + 45,
+        ping: Math.floor(Math.random() * 15) + 20,
+        temp: Math.floor(Math.random() * 8) + 38,
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isEnabled]);
+
+  return (
+    <motion.div
+      className="gaming-card cyber-border"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-accent/20 border border-accent/30">
+            <Monitor className="w-5 h-5 text-accent" />
+          </div>
+          <div>
+            <h3 className="font-display font-bold text-foreground">FPS Overlay</h3>
+            <p className="text-xs text-muted-foreground">Real-time performance display</p>
+          </div>
+        </div>
+        <Switch
+          checked={isEnabled}
+          onCheckedChange={setIsEnabled}
+        />
+      </div>
+
+      {/* Preview toggle */}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-full mb-4"
+        onClick={() => setShowPreview(!showPreview)}
+        disabled={!isEnabled}
+      >
+        {showPreview ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+        {showPreview ? "Hide Preview" : "Show Preview"}
+      </Button>
+
+      {/* Overlay preview */}
+      {isEnabled && showPreview && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="relative"
+        >
+          <div className="bg-background/95 rounded-lg border border-primary/50 p-3 shadow-[0_0_30px_hsl(var(--primary)/0.3)]">
+            <div className="flex items-center gap-2 mb-2">
+              <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab" />
+              <span className="text-xs text-muted-foreground font-display">DRAGGABLE</span>
+            </div>
+
+            <div className="grid grid-cols-5 gap-2 text-center">
+              <div>
+                <p className="text-xs text-muted-foreground">FPS</p>
+                <motion.p
+                  key={stats.fps}
+                  initial={{ scale: 1.2 }}
+                  animate={{ scale: 1 }}
+                  className="font-display font-bold text-accent"
+                >
+                  {stats.fps}
+                </motion.p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">CPU</p>
+                <p className="font-display font-bold text-primary">{stats.cpu}%</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">GPU</p>
+                <p className="font-display font-bold text-secondary">{stats.gpu}%</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">PING</p>
+                <p className="font-display font-bold text-primary">{stats.ping}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">TEMP</p>
+                <p className="font-display font-bold text-warning">{stats.temp}°</p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Features list */}
+      <div className="mt-4 space-y-2">
+        <p className="text-xs text-muted-foreground uppercase tracking-wider">Features:</p>
+        {[
+          "Draggable overlay position",
+          "Auto-hide during screen recording",
+          "Ultra lightweight - no lag",
+          "Perfect for streamers",
+        ].map((feature, index) => (
+          <motion.div
+            key={feature}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="flex items-center gap-2 text-sm text-foreground/80"
+          >
+            <div className="w-1.5 h-1.5 rounded-full bg-accent" />
+            <span>{feature}</span>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+};
+
+export default FPSOverlay;
+[03/12, 6:25 pm] DuraiyammalG: import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Gamepad2, Check, ChevronDown, Cpu, Thermometer, Wifi, Gauge } from "lucide-react";
+import { Button } from "./ui/button";
+
+interface GameProfile {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  features: string[];
+  color: string;
+}
+
+const gameProfiles: GameProfile[] = [
+  {
+    id: "freefire",
+    name: "Free Fire",
+    icon: "🔥",
+    description: "RAM priority • Stability-focused FPS mode",
+    features: ["RAM Priority", "Stable FPS", "Low Latency"],
+    color: "from-orange-500 to-red-500",
+  },
+  {
+    id: "bgmi",
+    name: "BGMI",
+    icon: "🎯",
+    description: "GPU priority • Thermal protection enabled",
+    features: ["GPU Priority", "Thermal Guard", "HD Graphics"],
+    color: "from-yellow-500 to-orange-500",
+  },
+  {
+    id: "codm",
+    name: "COD Mobile",
+    icon: "🎖️",
+    description: "Low-ping mode • CPU balance strategy",
+    features: ["Low Ping", "CPU Balance", "Quick Response"],
+    color: "from-green-500 to-emerald-500",
+  },
+  {
+    id: "roblox",
+    name: "Roblox",
+    icon: "🧱",
+    description: "Low-end device mode • Max smoothness preset",
+    features: ["Smooth Mode", "Memory Saver", "Battery Efficient"],
+    color: "from-red-500 to-pink-500",
+  },
+];
+
+interface GameProfilesProps {
+  onProfileSelect: (profile: GameProfile) => void;
+}
+
+const GameProfiles = ({ onProfileSelect }: GameProfilesProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedProfile, setSelectedProfile] = useState<GameProfile | null>(null);
+
+  const handleSelect = (profile: GameProfile) => {
+    setSelectedProfile(profile);
+    setIsOpen(false);
+    onProfileSelect(profile);
+  };
+
+  return (
+    <motion.div
+      className="gaming-card cyber-border"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-lg bg-secondary/20 border border-secondary/30">
+          <Gamepad2 className="w-5 h-5 text-secondary" />
+        </div>
+        <div>
+          <h3 className="font-display font-bold text-foreground">Game Profiles</h3>
+          <p className="text-xs text-muted-foreground">Optimized settings for popular games</p>
+        </div>
+      </div>
+
+      {/* Dropdown trigger */}
+      <Button
+        variant="outline"
+        className="w-full justify-between"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span className="flex items-center gap-2">
+          {selectedProfile ? (
+            <>
+              <span>{selectedProfile.icon}</span>
+              <span>{selectedProfile.name}</span>
+            </>
+          ) : (
+            "Select a game profile"
+          )}
+        </span>
+        <motion.div animate={{ rotate: isOpen ? 180 : 0 }}>
+          <ChevronDown className="w-4 h-4" />
+        </motion.div>
+      </Button>
+
+      {/* Dropdown menu */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mt-3 space-y-2 overflow-hidden"
+          >
+            {gameProfiles.map((profile, index) => (
+              <motion.button
+                key={profile.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => handleSelect(profile)}
+                className={`w-full p-3 rounded-lg border border-border bg-muted/30 hover:bg-muted/50 transition-all duration-200 text-left group ${
+                  selectedProfile?.id === profile.id ? "border-primary bg-primary/10" : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-lg bg-gradient-to-br ${profile.color} flex items-center justify-center text-xl`}
+                  >
+                    {profile.icon}
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-display font-semibold text-foreground">{profile.name}</p>
+                    <p className="text-xs text-muted-foreground">{profile.description}</p>
+                  </div>
+                  {selectedProfile?.id === profile.id && (
+                    <Check className="w-5 h-5 text-primary" />
+                  )}
+                </div>
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Selected profile details */}
+      <AnimatePresence>
+        {selectedProfile && !isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-4 p-3 rounded-lg bg-muted/30 border border-border"
+          >
+            <p className="text-xs text-muted-foreground mb-2">Active optimizations:</p>
+            <div className="flex flex-wrap gap-2">
+              {selectedProfile.features.map((feature) => (
+                <span
+                  key={feature}
+                  className="px-2 py-1 text-xs rounded-full bg-primary/20 text-primary border border-primary/30"
+                >
+                  {feature}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+export default GameProfiles;
+[03/12, 6:26 pm] DuraiyammalG: import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Wifi, Play, RotateCcw } from "lucide-react";
+import { Button } from "./ui/button";
+
+interface PingData {
+  time: number;
+  value: number;
+}
+
+const PingTest = () => {
+  const [isTesting, setIsTesting] = useState(false);
+  const [pingData, setPingData] = useState<PingData[]>([]);
+  const [stats, setStats] = useState({ min: 0, max: 0, avg: 0 });
+  const [grade, setGrade] = useState<string | null>(null);
+
+  const generatePing = useCallback(() => {
+    // Simulate realistic ping values
+    const base = Math.random() * 30 + 15; // 15-45ms base
+    const spike = Math.random() > 0.85 ? Math.random() * 50 : 0; // Occasional spikes
+    return Math.floor(base + spike);
+  }, []);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
+    if (isTesting && pingData.length < 20) {
+      interval = setInterval(() => {
+        const newPing = generatePing();
+        setPingData((prev) => [...prev, { time: Date.now(), value: newPing }]);
+      }, 200);
+    } else if (pingData.length >= 20) {
+      setIsTesting(false);
+      calculateStats();
+    }
+
+    return () => clearInterval(interval);
+  }, [isTesting, pingData.length, generatePing]);
+
+  const calculateStats = () => {
+    const values = pingData.map((d) => d.value);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const avg = Math.floor(values.reduce((a, b) => a + b, 0) / values.length);
+
+    setStats({ min, max, avg });
+
+    // Calculate grade
+    if (avg < 30) setGrade("A");
+    else if (avg < 50) setGrade("B");
+    else if (avg < 80) setGrade("C");
+    else setGrade("D");
+  };
+
+  const startTest = () => {
+    setPingData([]);
+    setGrade(null);
+    setStats({ min: 0, max: 0, avg: 0 });
+    setIsTesting(true);
+  };
+
+  const gradeColors: Record<string, string> = {
+    A: "text-accent bg-accent/20 border-accent",
+    B: "text-primary bg-primary/20 border-primary",
+    C: "text-warning bg-warning/20 border-warning",
+    D: "text-destructive bg-destructive/20 border-destructive",
+  };
+
+  const getRecommendation = () => {
+    if (!grade) return null;
+    if (grade === "A" || grade === "B") return "WiFi is stable — ready for gaming!";
+    return "Consider using Mobile Data for a more stable match.";
+  };
+
+  return (
+    <motion.div
+      className="gaming-card cyber-border"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/20 border border-primary/30">
+            <Wifi className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="font-display font-bold text-foreground">Ping Test</h3>
+            <p className="text-xs text-muted-foreground">Real-time network analysis</p>
+          </div>
+        </div>
+        {grade && (
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center font-display font-bold text-2xl ${gradeColors[grade]}`}
+          >
+            {grade}
+          </motion.div>
+        )}
+      </div>
+
+      {/* Ping graph */}
+      <div className="h-24 bg-muted/30 rounded-lg border border-border p-2 mb-4 overflow-hidden">
+        <svg className="w-full h-full" viewBox="0 0 200 60" preserveAspectRatio="none">
+          {/* Grid lines */}
+          {[0, 20, 40, 60].map((y) => (
+            <line
+              key={y}
+              x1="0"
+              y1={y}
+              x2="200"
+              y2={y}
+              stroke="hsl(var(--border))"
+              strokeWidth="0.5"
+            />
+          ))}
+
+          {/* Ping line */}
+          {pingData.length > 1 && (
+            <motion.path
+              d={pingData
+                .map((d, i) => {
+                  const x = (i / 19) * 200;
+                  const y = 60 - (d.value / 100) * 60;
+                  return `${i === 0 ? "M" : "L"} ${x} ${Math.max(0, Math.min(60, y))}`;
+                })
+                .join(" ")}
+              fill="none"
+              stroke="hsl(var(--primary))"
+              strokeWidth="2"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+            />
+          )}
+
+          {/* Data points */}
+          {pingData.map((d, i) => {
+            const x = (i / 19) * 200;
+            const y = 60 - (d.value / 100) * 60;
+            return (
+              <motion.circle
+                key={i}
+                cx={x}
+                cy={Math.max(2, Math.min(58, y))}
+                r="3"
+                fill="hsl(var(--primary))"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Stats */}
+      <AnimatePresence>
+        {stats.avg > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="grid grid-cols-3 gap-2 mb-4"
+          >
+            <div className="text-center p-2 rounded-lg bg-accent/10 border border-accent/30">
+              <p className="text-xs text-muted-foreground">Min</p>
+              <p className="font-display font-bold text-accent">{stats.min}ms</p>
+            </div>
+            <div className="text-center p-2 rounded-lg bg-primary/10 border border-primary/30">
+              <p className="text-xs text-muted-foreground">Avg</p>
+              <p className="font-display font-bold text-primary">{stats.avg}ms</p>
+            </div>
+            <div className="text-center p-2 rounded-lg bg-warning/10 border border-warning/30">
+              <p className="text-xs text-muted-foreground">Max</p>
+              <p className="font-display font-bold text-warning">{stats.max}ms</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Recommendation */}
+      <AnimatePresence>
+        {grade && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-sm text-center text-muted-foreground mb-4 p-2 rounded-lg bg-muted/30"
+          >
+            ✓ {getRecommendation()}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      {/* Action button */}
+      <Button
+        variant={isTesting ? "outline" : "neon"}
+        className="w-full"
+        onClick={startTest}
+        disabled={isTesting}
+      >
+        {isTesting ? (
+          <>
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            >
+              <RotateCcw className="w-4 h-4" />
+            </motion.div>
+            Testing... ({pingData.length}/20)
+          </>
+        ) : (
+          <>
+            <Play className="w-4 h-4" />
+            {grade ? "Test Again" : "Start Ping Test"}
+          </>
+        )}
+      </Button>
+    </motion.div>
+  );
+};
+
+export default PingTest;
+[03/12, 6:28 pm] DuraiyammalG: import { motion } from "framer-motion";
+import { Settings, Monitor, Bell, Shield, Info, ChevronRight, Zap } from "lucide-react";
+import { Switch } from "./ui/switch";
+import { useState } from "react";
+
+const SettingsScreen = () => {
+  const [overlayEnabled, setOverlayEnabled] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [autoBoost, setAutoBoost] = useState(false);
+
+  const settingsSections = [
+    {
+      title: "Performance",
+      items: [
+        {
+          icon: Monitor,
+          label: "FPS Overlay",
+          description: "Show real-time stats while gaming",
+          type: "toggle",
+          value: overlayEnabled,
+          onChange: setOverlayEnabled,
+        },
+        {
+          icon: Zap,
+          label: "Auto Boost on Game Launch",
+          description: "Automatically optimize when games start",
+          type: "toggle",
+          value: autoBoost,
+          onChange: setAutoBoost,
+        },
+      ],
+    },
+    {
+      title: "Notifications",
+      items: [
+        {
+          icon: Bell,
+          label: "Push Notifications",
+          description: "Get alerts for high temperature",
+          type: "toggle",
+          value: notificationsEnabled,
+          onChange: setNotificationsEnabled,
+        },
+      ],
+    },
+    {
+      title: "About",
+      items: [
+        {
+          icon: Shield,
+          label: "Privacy Policy",
+          description: "Read our privacy policy",
+          type: "link",
+        },
+        {
+          icon: Info,
+          label: "About rboGamer",
+          description: "Version 1.0.0",
+          type: "link",
+        },
+      ],
+    },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-6"
+    >
+      <div className="flex items-center gap-3 mb-6">
+        <div className="p-3 rounded-xl bg-primary/20 border border-primary/30">
+          <Settings className="w-6 h-6 text-primary" />
+        </div>
+        <div>
+          <h2 className="font-display font-bold text-2xl text-foreground">Settings</h2>
+          <p className="text-sm text-muted-foreground">Customize your experience</p>
+        </div>
+      </div>
+
+      {settingsSections.map((section, sectionIndex) => (
+        <motion.div
+          key={section.title}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: sectionIndex * 0.1 }}
+          className="gaming-card cyber-border"
+        >
+          <h3 className="font-display font-semibold text-foreground mb-4">{section.title}</h3>
+          <div className="space-y-3">
+            {section.items.map((item, itemIndex) => (
+              <motion.div
+                key={item.label}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: sectionIndex * 0.1 + itemIndex * 0.05 }}
+                className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10 border border-primary/20">
+                    <item.icon className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">{item.label}</p>
+                    <p className="text-xs text-muted-foreground">{item.description}</p>
+                  </div>
+                </div>
+                {item.type === "toggle" && (
+                  <Switch
+                    checked={item.value}
+                    onCheckedChange={item.onChange}
+                  />
+                )}
+                {item.type === "link" && (
+                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      ))}
+
+      {/* App info */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.4 }}
+        className="text-center py-6"
+      >
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/30 border border-border">
+          <Zap className="w-4 h-4 text-primary" />
+          <span className="text-sm text-muted-foreground font-display">rboGamer Optimizer v1.0.0</span>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">Made for gamers, by gamers</p>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export default SettingsScreen;
+[03/12, 6:29 pm] DuraiyammalG: import { motion } from "framer-motion";
+import { Zap } from "lucide-react";
+
+interface SplashScreenProps {
+  onComplete: () => void;
+}
+
+const SplashScreen = ({ onComplete }: SplashScreenProps) => {
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gradient-dark overflow-hidden"
+      initial={{ opacity: 1 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.5, delay: 2 }}
+      onAnimationComplete={() => {
+        setTimeout(onComplete, 2000);
+      }}
+    >
+      {/* Background particles */}
+      <div className="absolute inset-0 overflow-hidden">
+        {[...Array(20)].map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute w-1 h-1 bg-primary rounded-full"
+            initial={{
+              x: Math.random() * window.innerWidth,
+              y: Math.random() * window.innerHeight,
+              opacity: 0,
+            }}
+            animate={{
+              y: [null, -100],
+              opacity: [0, 1, 0],
+            }}
+            transition={{
+              duration: 2 + Math.random() * 2,
+              repeat: Infinity,
+              delay: Math.random() * 2,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Animated rings */}
+      <div className="absolute">
+        {[...Array(3)].map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute border-2 border-primary/30 rounded-full"
+            style={{
+              width: 150 + i * 60,
+              height: 150 + i * 60,
+              left: -(75 + i * 30),
+              top: -(75 + i * 30),
+            }}
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{
+              scale: [0.5, 1.2, 0.5],
+              opacity: [0, 0.5, 0],
+              rotate: i % 2 === 0 ? 360 : -360,
+            }}
+            transition={{
+              duration: 3,
+              repeat: Infinity,
+              delay: i * 0.3,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Logo */}
+      <motion.div
+        className="relative z-10 flex flex-col items-center"
+        initial={{ scale: 0, rotate: -180 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ duration: 0.8, type: "spring", bounce: 0.5 }}
+      >
+        <div className="relative">
+          <motion.div
+            className="w-28 h-28 rounded-2xl gradient-boost flex items-center justify-center shadow-[0_0_60px_hsl(var(--primary)/0.6)]"
+            animate={{
+              boxShadow: [
+                "0 0 60px hsl(var(--primary)/0.6)",
+                "0 0 100px hsl(var(--primary)/0.8)",
+                "0 0 60px hsl(var(--primary)/0.6)",
+              ],
+            }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            <Zap className="w-14 h-14 text-primary-foreground" fill="currentColor" />
+          </motion.div>
+
+          {/* Pulse rings */}
+          <motion.div
+            className="absolute inset-0 rounded-2xl border-2 border-primary"
+            animate={{ scale: [1, 1.5], opacity: [0.8, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          />
+          <motion.div
+            className="absolute inset-0 rounded-2xl border-2 border-secondary"
+            animate={{ scale: [1, 1.8], opacity: [0.6, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity, delay: 0.3 }}
+          />
+        </div>
+
+        <motion.h1
+          className="mt-8 text-4xl font-display font-bold text-foreground tracking-wider"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <span className="text-primary text-glow-primary">rbo</span>
+          <span className="text-foreground">Gamer</span>
+        </motion.h1>
+
+        <motion.p
+          className="mt-2 text-lg font-display text-muted-foreground tracking-widest uppercase"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+        >
+          Optimizer
+        </motion.p>
+
+        <motion.p
+          className="mt-6 text-sm text-primary font-medium tracking-wider"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0.7, 1] }}
+          transition={{ delay: 1, duration: 1.5 }}
+        >
+          Boost. Dominate. Win.
+        </motion.p>
+
+        {/* Loading bar */}
+        <motion.div
+          className="mt-8 w-48 h-1 bg-muted rounded-full overflow-hidden"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.2 }}
+        >
+          <motion.div
+            className="h-full gradient-boost"
+            initial={{ width: "0%" }}
+            animate={{ width: "100%" }}
+            transition={{ duration: 1.5, delay: 1.3, ease: "easeInOut" }}
+          />
+        </motion.div>
+
+        <motion.p
+          className="mt-3 text-xs text-muted-foreground"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.4 }}
+        >
+          Initializing system...
+        </motion.p>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export default SplashScreen;
+[03/12, 6:30 pm] DuraiyammalG: import { motion } from "framer-motion";
+import { LucideIcon } from "lucide-react";
+
+interface StatCardProps {
+  icon: LucideIcon;
+  label: string;
+  value: string | number;
+  subValue?: string;
+  color: "primary" | "secondary" | "accent" | "warning" | "destructive";
+  percentage?: number;
+}
+
+const colorMap = {
+  primary: {
+    text: "text-primary",
+    bg: "bg-primary/10",
+    border: "border-primary/30",
+    glow: "shadow-[0_0_20px_hsl(var(--primary)/0.2)]",
+  },
+  secondary: {
+    text: "text-secondary",
+    bg: "bg-secondary/10",
+    border: "border-secondary/30",
+    glow: "shadow-[0_0_20px_hsl(var(--secondary)/0.2)]",
+  },
+  accent: {
+    text: "text-accent",
+    bg: "bg-accent/10",
+    border: "border-accent/30",
+    glow: "shadow-[0_0_20px_hsl(var(--accent)/0.2)]",
+  },
+  warning: {
+    text: "text-warning",
+    bg: "bg-warning/10",
+    border: "border-warning/30",
+    glow: "shadow-[0_0_20px_hsl(var(--warning)/0.2)]",
+  },
+  destructive: {
+    text: "text-destructive",
+    bg: "bg-destructive/10",
+    border: "border-destructive/30",
+    glow: "shadow-[0_0_20px_hsl(var(--destructive)/0.2)]",
+  },
+};
+
+const StatCard = ({ icon: Icon, label, value, subValue, color, percentage }: StatCardProps) => {
+  const colors = colorMap[color];
+
+  return (
+    <motion.div
+      className={`gaming-card cyber-border ${colors.glow} hover:scale-[1.02] transition-transform duration-300`}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
+    >
+      <div className="flex items-start justify-between">
+        <div className={`p-2 rounded-lg ${colors.bg} ${colors.border} border`}>
+          <Icon className={`w-5 h-5 ${colors.text}`} />
+        </div>
+        {percentage !== undefined && (
+          <div className="flex items-center gap-1">
+            <div className="w-12 h-1.5 bg-muted rounded-full overflow-hidden">
+              <motion.div
+                className={`h-full ${colors.bg.replace('/10', '')}`}
+                style={{ background: `hsl(var(--${color}))` }}
+                initial={{ width: 0 }}
+                animate={{ width: `${percentage}%` }}
+                transition={{ duration: 1, ease: "easeOut" }}
+              />
+            </div>
+            <span className={`text-xs ${colors.text} font-medium`}>{percentage}%</span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3">
+        <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{label}</p>
+        <p className={`text-2xl font-display font-bold ${colors.text} mt-1`}>{value}</p>
+        {subValue && <p className="text-xs text-muted-foreground mt-0.5">{subValue}</p>}
+      </div>
+    </motion.div>
+  );
+};
+
+export default StatCard;
+[03/12, 6:30 pm] DuraiyammalG: import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Thermometer, AlertTriangle, Fan, Sun, Smartphone } from "lucide-react";
+import { Button } from "./ui/button";
+
+const TemperatureMonitor = () => {
+  const [temperature, setTemperature] = useState(38);
+  const [isCooling, setIsCooling] = useState(false);
+
+  useEffect(() => {
+    // Simulate temperature fluctuations
+    const interval = setInterval(() => {
+      setTemperature((prev) => {
+        if (isCooling) {
+          return Math.max(35, prev - Math.random() * 2);
+        }
+        const change = (Math.random() - 0.3) * 3;
+        return Math.min(75, Math.max(30, prev + change));
+      });
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [isCooling]);
+
+  const getStatus = () => {
+    if (temperature < 45) return { label: "Safe", color: "accent", zone: "green" };
+    if (temperature < 60) return { label: "Warning", color: "warning", zone: "yellow" };
+    return { label: "Danger", color: "destructive", zone: "red" };
+  };
+
+  const status = getStatus();
+
+  const colorClasses: Record<string, { text: string; bg: string; border: string }> = {
+    accent: { text: "text-accent", bg: "bg-accent", border: "border-accent" },
+    warning: { text: "text-warning", bg: "bg-warning", border: "border-warning" },
+    destructive: { text: "text-destructive", bg: "bg-destructive", border: "border-destructive" },
+  };
+
+  const tips = [
+    { icon: Smartphone, text: "Close high-CPU apps" },
+    { icon: Sun, text: "Reduce brightness" },
+    { icon: Fan, text: "Enable Turbo Cool Mode" },
+  ];
+
+  const activateCooling = () => {
+    setIsCooling(true);
+    setTimeout(() => setIsCooling(false), 10000);
+  };
+
+  return (
+    <motion.div
+      className="gaming-card cyber-border"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center gap-3 mb-4">
+        <div className={`p-2 rounded-lg ${colorClasses[status.color].bg}/20 border ${colorClasses[status.color].border}/30`}>
+          <Thermometer className={`w-5 h-5 ${colorClasses[status.color].text}`} />
+        </div>
+        <div>
+          <h3 className="font-display font-bold text-foreground">Temperature Monitor</h3>
+          <p className="text-xs text-muted-foreground">CPU/GPU thermal status</p>
+        </div>
+      </div>
+
+      {/* Temperature gauge */}
+      <div className="relative mb-6">
+        <div className="flex justify-center items-end h-32">
+          {/* Thermometer visual */}
+          <div className="relative">
+            <div className="w-12 h-28 rounded-full bg-muted border-2 border-border overflow-hidden relative">
+              <motion.div
+                className={`absolute bottom-0 w-full ${colorClasses[status.color].bg}`}
+                initial={{ height: "0%" }}
+                animate={{ height: `${Math.min(100, (temperature / 80) * 100)}%` }}
+                transition={{ duration: 0.5 }}
+              />
+              {/* Scale marks */}
+              {[25, 50, 75].map((mark) => (
+                <div
+                  key={mark}
+                  className="absolute w-full border-t border-border/50"
+                  style={{ bottom: `${(mark / 80) * 100}%` }}
+                />
+              ))}
+            </div>
+            {/* Bulb */}
+            <motion.div
+              className={`absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full ${colorClasses[status.color].bg} flex items-center justify-center`}
+              animate={{
+                boxShadow: status.zone === "red" ? [
+                  `0 0 20px hsl(var(--${status.color})/0.5)`,
+                  `0 0 40px hsl(var(--${status.color})/0.8)`,
+                  `0 0 20px hsl(var(--${status.color})/0.5)`,
+                ] : `0 0 20px hsl(var(--${status.color})/0.5)`,
+              }}
+              transition={{ duration: 1, repeat: status.zone === "red" ? Infinity : 0 }}
+            >
+              <span className="font-display font-bold text-lg text-primary-foreground">
+                {Math.round(temperature)}°
+              </span>
+            </motion.div>
+          </div>
+
+          {/* Status badge */}
+          <motion.div
+            className={`ml-6 px-3 py-1 rounded-full ${colorClasses[status.color].bg}/20 border ${colorClasses[status.color].border}/50`}
+            animate={status.zone === "red" ? { scale: [1, 1.05, 1] } : {}}
+            transition={{ duration: 0.5, repeat: status.zone === "red" ? Infinity : 0 }}
+          >
+            <span className={`font-display font-semibold ${colorClasses[status.color].text}`}>
+              {status.label}
+            </span>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Danger alert */}
+      {status.zone === "red" && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="mb-4 p-3 rounded-lg bg-destructive/20 border border-destructive/50 flex items-center gap-3"
+        >
+          <AlertTriangle className="w-6 h-6 text-destructive animate-bounce-subtle" />
+          <div>
+            <p className="font-display font-semibold text-destructive">Thermal Alert!</p>
+            <p className="text-xs text-destructive/80">Device Hot! Turbo Cool Active</p>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Cooling tips */}
+      <div className="space-y-2 mb-4">
+        <p className="text-xs text-muted-foreground uppercase tracking-wider">Cooling Tips:</p>
+        {tips.map((tip, index) => (
+          <motion.div
+            key={tip.text}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="flex items-center gap-2 text-sm text-foreground/80"
+          >
+            <tip.icon className="w-4 h-4 text-primary" />
+            <span>{tip.text}</span>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Cool button */}
+      <Button
+        variant={isCooling ? "outline" : "neon"}
+        className="w-full"
+        onClick={activateCooling}
+        disabled={isCooling}
+      >
+        <Fan className={`w-4 h-4 ${isCooling ? "animate-spin" : ""}`} />
+        {isCooling ? "Cooling Active..." : "Activate Turbo Cool"}
+      </Button>
+    </motion.div>
+  );
+};
+
+export default TemperatureMonitor;
+[03/12, 6:33 pm] DuraiyammalG: import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Zap, Check, Loader2 } from "lucide-react";
+import { Button } from "./ui/button";
+
+interface TurboBoostProps {
+  onBoostComplete: (improvement: number) => void;
+}
+
+const boostSteps = [
+  "Cleaning background apps...",
+  "Freeing RAM...",
+  "Reducing CPU load...",
+  "Optimizing for gaming...",
+  "Applying turbo settings...",
+];
+
+const TurboBoost = ({ onBoostComplete }: TurboBoostProps) => {
+  const [isBoosting, setIsBoosting] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+  const [improvement, setImprovement] = useState(0);
+
+  useEffect(() => {
+    if (isBoosting && currentStep < boostSteps.length) {
+      const timer = setTimeout(() => {
+        setCurrentStep((prev) => prev + 1);
+      }, 800);
+      return () => clearTimeout(timer);
+    } else if (isBoosting && currentStep >= boostSteps.length) {
+      const boost = Math.floor(Math.random() * 20) + 30; // 30-50% improvement
+      setImprovement(boost);
+      setIsComplete(true);
+      setIsBoosting(false);
+      onBoostComplete(boost);
+    }
+  }, [isBoosting, currentStep, onBoostComplete]);
+
+  const startBoost = () => {
+    setIsBoosting(true);
+    setCurrentStep(0);
+    setIsComplete(false);
+    setImprovement(0);
+  };
+
+  const resetBoost = () => {
+    setIsComplete(false);
+    setCurrentStep(0);
+  };
+
+  return (
+    <motion.div
+      className="gaming-card cyber-border relative overflow-hidden"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+    >
+      {/* Background particles during boost */}
+      <AnimatePresence>
+        {isBoosting && (
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            {[...Array(15)].map((_, i) => (
+              <motion.div
+                key={i}
+                className="absolute w-1 h-1 bg-primary rounded-full"
+                initial={{
+                  x: "50%",
+                  y: "50%",
+                  scale: 0,
+                }}
+                animate={{
+                  x: `${Math.random() * 100}%`,
+                  y: `${Math.random() * 100}%`,
+                  scale: [0, 1, 0],
+                  opacity: [0, 1, 0],
+                }}
+                transition={{
+                  duration: 1.5,
+                  repeat: Infinity,
+                  delay: Math.random() * 0.5,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+
+      <div className="relative z-10">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 rounded-lg bg-primary/20 border border-primary/30">
+            <Zap className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="font-display font-bold text-foreground">Turbo Boost</h3>
+            <p className="text-xs text-muted-foreground">One-tap performance optimization</p>
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          {!isBoosting && !isComplete && (
+            <motion.div
+              key="idle"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Button
+                variant="boost"
+                size="xl"
+                className="w-full"
+                onClick={startBoost}
+              >
+                <Zap className="w-6 h-6" fill="currentColor" />
+                Activate Turbo Boost
+              </Button>
+            </motion.div>
+          )}
+
+          {isBoosting && (
+            <motion.div
+              key="boosting"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="space-y-4"
+            >
+              {/* Animated gear */}
+              <div className="flex justify-center py-4">
+                <motion.div
+                  className="relative"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                >
+                  <div className="w-16 h-16 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+                  <Zap className="absolute inset-0 m-auto w-6 h-6 text-primary" />
+                </motion.div>
+              </div>
+
+              {/* Progress */}
+              <div className="space-y-2">
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full gradient-boost"
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${(currentStep / boostSteps.length) * 100}%` }}
+                    transition={{ duration: 0.3 }}
+                  />
+                </div>
+                <motion.p
+                  key={currentStep}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-sm text-primary text-center font-medium"
+                >
+                  {boostSteps[currentStep] || "Finalizing..."}
+                </motion.p>
+              </div>
+            </motion.div>
+          )}
+
+          {isComplete && (
+            <motion.div
+              key="complete"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center space-y-4"
+            >
+              <motion.div
+                className="w-20 h-20 mx-auto rounded-full bg-accent/20 border-2 border-accent flex items-center justify-center"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", bounce: 0.5 }}
+              >
+                <Check className="w-10 h-10 text-accent" />
+              </motion.div>
+
+              <div>
+                <h4 className="font-display font-bold text-accent text-xl">Boost Complete!</h4>
+                <motion.p
+                  className="text-3xl font-display font-bold text-foreground mt-2"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: "spring" }}
+                >
+                  +{improvement}%
+                </motion.p>
+                <p className="text-sm text-muted-foreground mt-1">Performance Improvement</p>
+              </div>
+
+              <Button variant="neon" className="w-full" onClick={resetBoost}>
+                Ready for Gaming
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+};
+
+export default TurboBoost;
+[03/12, 6:33 pm] DuraiyammalG: <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>rboGamer Optimizer - Boost Your Gaming Performance</title>
+    <meta name="description" content="Optimize your device for gaming with one tap. Free up RAM, reduce CPU load, and get the best FPS for Free Fire, BGMI, COD Mobile, and Roblox." />
+    <meta name="author" content="rboGamer" />
+    <meta name="theme-color" content="#00d4ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <meta property="og:title" content="rboGamer Optimizer - Boost Your Gaming Performance" />
+    <meta property="og:description" content="One-tap game optimization for mobile gamers. Boost FPS, reduce lag, and dominate." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="rboGamer Optimizer" />
+    <meta name="twitter:description" content="Boost. Dominate. Win. One-tap game optimization." />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+[03/12, 6:34 pm] DuraiyammalG: <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>rboGamer Optimizer - Boost Your Gaming Performance</title>
+    <meta name="description" content="Optimize your device for gaming with one tap. Free up RAM, reduce CPU load, and get the best FPS for Free Fire, BGMI, COD Mobile, and Roblox." />
+    <meta name="author" content="rboGamer" />
+    <meta name="theme-color" content="#00d4ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <meta property="og:title" content="rboGamer Optimizer - Boost Your Gaming Performance" />
+    <meta property="og:description" content="One-tap game optimization for mobile gamers. Boost FPS, reduce lag, and dominate." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="rboGamer Optimizer" />
+    <meta name="twitter:description" content="Boost. Dominate. Win. One-tap game optimization." />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+[03/12, 6:34 pm] DuraiyammalG: import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+
+import { cn } from "@/lib/utils";
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 font-display uppercase tracking-wider",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg hover:shadow-primary/30",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-lg hover:shadow-destructive/30",
+        outline:
+          "border-2 border-primary bg-transparent text-primary hover:bg-primary/10 hover:shadow-lg hover:shadow-primary/20",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-lg hover:shadow-secondary/30",
+        ghost: "hover:bg-muted hover:text-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+        gaming:
+          "bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105",
+        boost:
+          "bg-gradient-to-r from-[hsl(186,100%,50%)] to-[hsl(217,100%,60%)] text-[hsl(222,47%,6%)] hover:opacity-90 shadow-[0_0_30px_hsl(186,100%,50%,0.5)] hover:shadow-[0_0_50px_hsl(186,100%,50%,0.7)] transition-all duration-300 hover:scale-105",
+        success:
+          "bg-accent text-accent-foreground hover:bg-accent/90 shadow-lg hover:shadow-accent/30",
+        warning:
+          "bg-warning text-warning-foreground hover:bg-warning/90 shadow-lg hover:shadow-warning/30",
+        neon:
+          "border-2 border-primary bg-primary/10 text-primary hover:bg-primary/20 shadow-[0_0_20px_hsl(186,100%,50%,0.3)] hover:shadow-[0_0_30px_hsl(186,100%,50%,0.5)]",
+      },
+      size: {
+        default: "h-11 px-6 py-2",
+        sm: "h-9 rounded-md px-4 text-xs",
+        lg: "h-14 rounded-xl px-10 text-base",
+        xl: "h-16 rounded-xl px-12 text-lg",
+        icon: "h-10 w-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+);
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button";
+    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+  }
+);
+Button.displayName = "Button";
+
+export { Button, buttonVariants };
+[03/12, 6:35 pm] DuraiyammalG: @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 186 100% 50%;
+    --primary-foreground: 222 47% 6%;
+
+    --secondary: 300 100% 60%;
+    --secondary-foreground: 222 47% 6%;
+
+    --muted: 222 30% 15%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 142 76% 50%;
+    --accent-foreground: 222 47% 6%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 6%;
+
+    --border: 222 30% 18%;
+    --input: 222 30% 15%;
+    --ring: 186 100% 50%;
+
+    --radius: 0.75rem;
+
+    /* Custom gaming colors */
+    --neon-cyan: 186 100% 50%;
+    --neon-magenta: 300 100% 60%;
+    --neon-green: 142 76% 50%;
+    --neon-orange: 25 100% 55%;
+    --neon-red: 0 100% 60%;
+    --neon-blue: 217 100% 60%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+    --gradient-boost: linear-gradient(135deg, hsl(var(--neon-cyan)), hsl(var(--neon-blue)));
+    --gradient-danger: linear-gradient(135deg, hsl(var(--neon-orange)), hsl(var(--neon-red)));
+    --gradient-success: linear-gradient(135deg, hsl(var(--neon-green)), hsl(var(--neon-cyan)));
+    --gradient-dark: linear-gradient(180deg, hsl(222 47% 10%), hsl(222 47% 4%));
+
+    /* Shadows & Glows */
+    --glow-primary: 0 0 30px hsl(var(--primary) / 0.5);
+    --glow-secondary: 0 0 30px hsl(var(--secondary) / 0.5);
+    --glow-accent: 0 0 30px hsl(var(--accent) / 0.5);
+    --glow-warning: 0 0 30px hsl(var(--warning) / 0.5);
+    --glow-danger: 0 0 30px hsl(var(--destructive) / 0.5);
+
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 186 100% 50%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 222 30% 15%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 222 30% 18%;
+    --sidebar-ring: 186 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Orbitron', sans-serif;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .glow-primary {
+    box-shadow: var(--glow-primary);
+  }
+
+  .glow-secondary {
+    box-shadow: var(--glow-secondary);
+  }
+
+  .glow-accent {
+    box-shadow: var(--glow-accent);
+  }
+
+  .glow-warning {
+    box-shadow: var(--glow-warning);
+  }
+
+  .glow-danger {
+    box-shadow: var(--glow-danger);
+  }
+
+  .gradient-primary {
+    background: var(--gradient-primary);
+  }
+
+  .gradient-boost {
+    background: var(--gradient-boost);
+  }
+
+  .gradient-success {
+    background: var(--gradient-success);
+  }
+
+  .gradient-danger {
+    background: var(--gradient-danger);
+  }
+
+  .gradient-dark {
+    background: var(--gradient-dark);
+  }
+
+  .text-glow-primary {
+    text-shadow: 0 0 20px hsl(var(--primary) / 0.8);
+  }
+
+  .text-glow-secondary {
+    text-shadow: 0 0 20px hsl(var(--secondary) / 0.8);
+  }
+
+  .text-glow-accent {
+    text-shadow: 0 0 20px hsl(var(--accent) / 0.8);
+  }
+
+  .gaming-card {
+    @apply bg-card border border-border rounded-xl p-4;
+    background: linear-gradient(135deg, hsl(222 47% 10% / 0.8), hsl(222 47% 6% / 0.9));
+    backdrop-filter: blur(10px);
+  }
+
+  .stat-ring {
+    @apply relative;
+  }
+
+  .stat-ring::before {
+    content: '';
+    @apply absolute inset-0 rounded-full;
+    background: conic-gradient(from 0deg, hsl(var(--primary)), hsl(var(--secondary)), hsl(var(--primary)));
+    padding: 3px;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  .cyber-border {
+    position: relative;
+  }
+
+  .cyber-border::before {
+    content: '';
+    @apply absolute inset-0 rounded-xl;
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.5), transparent, hsl(var(--secondary) / 0.5));
+    padding: 1px;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+@layer utilities {
+  .animate-pulse-glow {
+    animation: pulseGlow 2s ease-in-out infinite;
+  }
+
+  .animate-spin-slow {
+    animation: spin 3s linear infinite;
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% {
+      opacity: 1;
+      filter: brightness(1);
+    }
+    50% {
+      opacity: 0.8;
+      filter: brightness(1.2);
+    }
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(var(--primary) / 0.3) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+}
+[03/12, 6:37 pm] DuraiyammalG: import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Cpu, MemoryStick, Thermometer, Wifi, Zap } from "lucide-react";
+import SplashScreen from "@/components/SplashScreen";
+import StatCard from "@/components/StatCard";
+import TurboBoost from "@/components/TurboBoost";
+import GameProfiles from "@/components/GameProfiles";
+import PingTest from "@/components/PingTest";
+import TemperatureMonitor from "@/components/TemperatureMonitor";
+import FPSOverlay from "@/components/FPSOverlay";
+import BottomNav from "@/components/BottomNav";
+import SettingsScreen from "@/components/SettingsScreen";
+
+const Index = () => {
+  const [showSplash, setShowSplash] = useState(true);
+  const [activeTab, setActiveTab] = useState("home");
+  const [stats, setStats] = useState({
+    ram: { used: 3.2, total: 6, percentage: 53 },
+    cpu: 45,
+    temp: 42,
+    network: "Strong",
+  });
+
+  // Simulate live stats
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setStats((prev) => ({
+        ram: {
+          ...prev.ram,
+          used: Math.max(1.5, Math.min(5.5, prev.ram.used + (Math.random() - 0.5) * 0.3)),
+          percentage: Math.floor(((prev.ram.used + (Math.random() - 0.5) * 0.3) / prev.ram.total) * 100),
+        },
+        cpu: Math.floor(Math.max(20, Math.min(80, prev.cpu + (Math.random() - 0.5) * 10))),
+        temp: Math.floor(Math.max(35, Math.min(55, prev.temp + (Math.random() - 0.5) * 3))),
+        network: prev.network,
+      }));
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleBoostComplete = (improvement: number) => {
+    setStats((prev) => ({
+      ...prev,
+      ram: {
+        ...prev.ram,
+        used: Math.max(1.5, prev.ram.used - 1),
+        percentage: Math.max(25, prev.ram.percentage - 15),
+      },
+      cpu: Math.max(20, prev.cpu - 20),
+    }));
+  };
+
+  const handleProfileSelect = (profile: any) => {
+    console.log("Selected profile:", profile.name);
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case "home":
+        return (
+          <motion.div
+            key="home"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            className="space-y-4"
+          >
+            {/* Header */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-12 h-12 rounded-xl gradient-boost flex items-center justify-center shadow-[0_0_30px_hsl(var(--primary)/0.4)]">
+                <Zap className="w-6 h-6 text-primary-foreground" fill="currentColor" />
+              </div>
+              <div>
+                <h1 className="font-display font-bold text-2xl text-foreground">
+                  <span className="text-primary text-glow-primary">rbo</span>Gamer
+                </h1>
+                <p className="text-xs text-muted-foreground">Performance Dashboard</p>
+              </div>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard
+                icon={MemoryStick}
+                label="RAM Usage"
+                value={`${stats.ram.used.toFixed(1)}GB`}
+                subValue={`${stats.ram.total}GB Total`}
+                color="primary"
+                percentage={stats.ram.percentage}
+              />
+              <StatCard
+                icon={Cpu}
+                label="CPU Usage"
+                value={`${stats.cpu}%`}
+                color="secondary"
+                percentage={stats.cpu}
+              />
+              <StatCard
+                icon={Thermometer}
+                label="Temperature"
+                value={`${stats.temp}°C`}
+                color={stats.temp > 50 ? "warning" : "accent"}
+              />
+              <StatCard
+                icon={Wifi}
+                label="Network"
+                value={stats.network}
+                color="primary"
+              />
+            </div>
+
+            {/* Turbo Boost */}
+            <TurboBoost onBoostComplete={handleBoostComplete} />
+
+            {/* Game Profiles */}
+            <GameProfiles onProfileSelect={handleProfileSelect} />
+
+            {/* FPS Overlay */}
+            <FPSOverlay />
+          </motion.div>
+        );
+
+      case "boost":
+        return (
+          <motion.div
+            key="boost"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            className="space-y-4"
+          >
+            <h2 className="font-display font-bold text-2xl text-foreground mb-4">
+              Quick <span className="text-primary">Boost</span>
+            </h2>
+            <TurboBoost onBoostComplete={handleBoostComplete} />
+            <GameProfiles onProfileSelect={handleProfileSelect} />
+          </motion.div>
+        );
+
+      case "ping":
+        return (
+          <motion.div
+            key="ping"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            className="space-y-4"
+          >
+            <h2 className="font-display font-bold text-2xl text-foreground mb-4">
+              Network <span className="text-primary">Analysis</span>
+            </h2>
+            <PingTest />
+          </motion.div>
+        );
+
+      case "temp":
+        return (
+          <motion.div
+            key="temp"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            className="space-y-4"
+          >
+            <h2 className="font-display font-bold text-2xl text-foreground mb-4">
+              Thermal <span className="text-primary">Monitor</span>
+            </h2>
+            <TemperatureMonitor />
+          </motion.div>
+        );
+
+      case "settings":
+        return (
+          <motion.div
+            key="settings"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+          >
+            <SettingsScreen />
+          </motion.div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <>
+      <AnimatePresence>
+        {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+      </AnimatePresence>
+
+      {!showSplash && (
+        <div className="min-h-screen gradient-dark pb-24">
+          <main className="max-w-lg mx-auto p-4">
+            <AnimatePresence mode="wait">{renderContent()}</AnimatePresence>
+          </main>
+
+          <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+        </div>
+      )}
+    </>
+  );
+};
+
+export default Index;
+[03/12, 6:37 pm] DuraiyammalG: import type { Config } from "tailwindcss";
+
+export default {
+  darkMode: ["class"],
+  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  prefix: "",
+  theme: {
+    container: {
+      center: true,
+      padding: "2rem",
+      screens: {
+        "2xl": "1400px",
+      },
+    },
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        display: ['Orbitron', 'sans-serif'],
+      },
+      colors: {
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+        secondary: {
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
+        },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        muted: {
+          DEFAULT: "hsl(var(--muted))",
+          foreground: "hsl(var(--muted-foreground))",
+        },
+        accent: {
+          DEFAULT: "hsl(var(--accent))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        card: {
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--card-foreground))",
+        },
+        neon: {
+          cyan: "hsl(var(--neon-cyan))",
+          magenta: "hsl(var(--neon-magenta))",
+          green: "hsl(var(--neon-green))",
+          orange: "hsl(var(--neon-orange))",
+          red: "hsl(var(--neon-red))",
+          blue: "hsl(var(--neon-blue))",
+        },
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar-background))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          primary: "hsl(var(--sidebar-primary))",
+          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
+          accent: "hsl(var(--sidebar-accent))",
+          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
+          border: "hsl(var(--sidebar-border))",
+          ring: "hsl(var(--sidebar-ring))",
+        },
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+      },
+      keyframes: {
+        "accordion-down": {
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
+        },
+        "accordion-up": {
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
+        },
+        "pulse-ring": {
+          "0%": { transform: "scale(0.8)", opacity: "1" },
+          "100%": { transform: "scale(2)", opacity: "0" },
+        },
+        "rotate-gear": {
+          "0%": { transform: "rotate(0deg)" },
+          "100%": { transform: "rotate(360deg)" },
+        },
+        "bounce-subtle": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-5px)" },
+        },
+      },
+      animation: {
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
+        "pulse-ring": "pulse-ring 1.5s ease-out infinite",
+        "rotate-gear": "rotate-gear 2s linear infinite",
+        "bounce-subtle": "bounce-subtle 2s ease-in-out infinite",
+      },
+    },
+  },
+  plugins: [require("tailwindcss-animate")],
+} satisfies Config;
